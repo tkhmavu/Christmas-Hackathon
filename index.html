@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Щелкунчик и снежные орехи</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p>РОЖДЕСТВЕНСКАЯ ГОЛОВОЛОМКА</p>
+      <h1>Снежные орехи</h1>
+    </header>
+
+    <div id="mouse-king" hidden>
+      <div class="king-entrance">
+        <img src="assets/mouse-king.png" alt="" onerror="this.onerror=null;this.src='assets/mouse-king.svg'">
+        <span>Мышиный король</span>
+      </div>
+    </div>
+
+    <div class="stats">
+      <span>Уровень <b id="level">1</b></span>
+      <span>Ходы <b id="moves">20</b></span>
+      <span>Под снегом <b id="snow">0</b></span>
+    </div>
+
+    <div class="frame">
+      <div id="board" aria-label="Игровое поле"></div>
+      <div id="chomp" aria-hidden="true">
+        <img alt="" src="assets/nutcracker.png" onerror="this.onerror=null;this.src='assets/nutcracker.svg'">
+      </div>
+      <div id="effects" aria-hidden="true"></div>
+
+      <section id="overlay">
+        <h2 id="title">Щелкунчик ждёт!</h2>
+        <p id="message">Перетащи орех на соседнюю клетку или нажми два соседних ореха. Собери три одинаковых ореха в ряд, чтобы снять снег. Ряд из четырёх или больше даёт суперорех.</p>
+        <button id="action">Играть</button>
+      </section>
+    </div>
+
+    <p id="status" aria-live="polite">Убери весь снег за отведённые ходы.</p>
+
+    <footer>
+      <button id="restart">Начать заново</button>
+      <button id="sound" aria-pressed="true">Звук включён</button>
+    </footer>
+  </main>
+
+  <div id="snowball" aria-hidden="true" hidden></div>
+  <script src="game.js"></script>
+</body>
+</html>

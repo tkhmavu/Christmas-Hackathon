@@ -1,0 +1,369 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at top, #213e58, #0b1729 68%);
+  color: #f8eed9;
+  font-size: 17px;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  width: min(94vw, 530px);
+  margin: 0 auto;
+  padding: 23px 0;
+  text-align: center;
+}
+
+header p {
+  font-size: 0.8rem;
+  letter-spacing: 0.19em;
+  color: #b8dced;
+  margin: 0;
+}
+
+h1, h2 {
+  font-family: Georgia, serif;
+}
+
+h1 {
+  font-size: clamp(2.15rem, 8vw, 3.6rem);
+  margin: 3px 0 12px;
+  color: #ffe2a1;
+}
+
+.stats, footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stats span {
+  flex: 1;
+  background: #14263b;
+  border: 1px solid #53778d;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.stats b {
+  color: #ffde93;
+  margin-left: 5px;
+}
+
+.frame {
+  position: relative;
+  margin-top: 10px;
+  border: 2px solid #a78651;
+  border-radius: 15px;
+  padding: 7px;
+  background: #101e30;
+  overflow: hidden;
+}
+
+.frame #board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  aspect-ratio: 1;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: #28445b;
+  border: 1px solid #406078;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.cell:nth-child(even) {
+  background-color: #304b62;
+}
+
+.cell:active {
+  cursor: grabbing;
+}
+
+.cell img {
+  width: 74%;
+  height: 74%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.cell.selected {
+  outline: 3px solid #ffd273;
+  z-index: 1;
+}
+
+.cell.matched {
+  animation: crunch 0.28s both;
+}
+
+@keyframes crunch {
+  45% {
+    background: #eab76c;
+    transform: scale(0.91);
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+
+#chomp {
+  position: absolute;
+  top: var(--y, 50%);
+  left: var(--x, 50%);
+  width: 23%;
+  pointer-events: none;
+  display: none;
+  z-index: 2;
+}
+
+#chomp.show {
+  display: block;
+  animation: bite 0.27s both;
+}
+
+#chomp img {
+  width: 100%;
+  filter: drop-shadow(0 3px 4px #111111);
+}
+
+@keyframes bite {
+  0% {
+    transform: translate(-50%, -100%) scale(0.35);
+    opacity: 0;
+  }
+  42% {
+    transform: translate(-50%, -94%) rotate(-13deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -65%) rotate(10deg) scale(0.85);
+    opacity: 0.25;
+  }
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 9%;
+  background: rgba(16, 30, 48, 0.94);
+  z-index: 3;
+}
+
+#overlay[hidden] {
+  display: none;
+}
+
+h2 {
+  font-size: clamp(1.6rem, 6vw, 2.6rem);
+  color: #ffe2a1;
+  margin: 0;
+}
+
+#message {
+  max-width: 340px;
+  line-height: 1.45;
+}
+
+button:not(.cell) {
+  padding: 9px 15px;
+  border: 1px solid #a78651;
+  border-radius: 7px;
+  background: #233b52;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#action {
+  background: #f0c77d;
+  color: #271f24;
+  font-weight: 700;
+}
+
+button:focus-visible {
+  outline: 3px solid #ffffff;
+}
+
+#status {
+  min-height: 2.5em;
+  margin: 10px 0 2px;
+  color: #d2e7ef;
+}
+
+/* Мышиный король */
+#mouse-king {
+  overflow: hidden;
+  margin: 0 0 8px;
+  background: linear-gradient(100deg, #14263b, #29334e);
+  border: 1px solid #6d6480;
+  border-radius: 10px;
+}
+
+#mouse-king[hidden] {
+  display: none;
+}
+
+.king-entrance {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 2px 8px;
+  color: #ffe2a1;
+  font: bold clamp(1.1rem, 5vw, 1.65rem) Georgia, serif;
+}
+
+.king-entrance img {
+  width: 84px;
+  height: 70px;
+  object-fit: contain;
+}
+
+#mouse-king.entering .king-entrance {
+  animation: king-slide 0.9s cubic-bezier(0.19, 0.77, 0.34, 1) both;
+}
+
+@keyframes king-slide {
+  from {
+    transform: translateX(100%);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Сугробы и суперорехи */
+.cell.snowy::before {
+  content: "";
+  position: absolute;
+  top: 20%;
+  left: 26%;
+  width: 48%;
+  height: 30%;
+  background: url("assets/snow-cap.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(23, 52, 73, 0.56));
+  pointer-events: none;
+}
+
+.cell.drift::before {
+  top: 17%;
+  left: 19%;
+  width: 62%;
+  height: 42%;
+}
+
+.cell.super {
+  border-color: #e2fcff;
+  box-shadow: inset 0 0 12px #82d9f7;
+}
+
+.cell.super::after {
+  content: "❄";
+  position: absolute;
+  right: 7%;
+  bottom: 1%;
+  color: #ffffff;
+  text-shadow: 0 0 5px #5acdf6;
+  font-size: clamp(0.65rem, 3vw, 1.15rem);
+  pointer-events: none;
+}
+
+/* Анимации снега и снежка */
+#effects {
+  position: absolute;
+  inset: 7px;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.falling-snow {
+  position: absolute;
+  top: -10px;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 7px #bcecff;
+  animation: snowfall 600ms linear both;
+}
+
+@keyframes snowfall {
+  from {
+    transform: translateX(-18px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  to {
+    top: 100%;
+    transform: translateX(25px);
+    opacity: 0.45;
+  }
+}
+
+.snowflake-burst {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #ffffff;
+  font-size: clamp(3rem, 20vw, 7.5rem);
+  line-height: 1;
+  text-shadow: 0 0 16px #4bc9ff, 0 0 35px #81e2ff;
+  animation: snowflake-burst 280ms ease-out both;
+}
+
+@keyframes snowflake-burst {
+  from {
+    transform: translate(-50%, -50%) scale(0.25) rotate(-20deg);
+    opacity: 0.7;
+  }
+  65% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(2);
+    opacity: 0.25;
+  }
+}
+
+#snowball {
+  position: fixed;
+  z-index: 4;
+  width: 21px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #ffffff 24%, #d9f4ff 55%, #70a3c2);
+  box-shadow: 0 0 10px #c6f1ff;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #chomp.show,
+  .cell.matched,
+  #mouse-king.entering .king-entrance,
+  .snowflake-burst {
+    animation: none;
+  }
+}
