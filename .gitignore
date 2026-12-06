@@ -1,0 +1,22 @@
+# Node.js dependencies
+node_modules/
+
+# Generated builds and test output
+/dist/
+/builds-*/
+coverage/
+*.log
+
+# Local settings and signing keys
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pfx
+*.p12
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
