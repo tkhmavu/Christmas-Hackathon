@@ -1,7 +1,7 @@
 /* ==================== ШРИФТ И ЦВЕТОВЫЕ ПЕРЕМЕННЫЕ ==================== */
 @font-face {
   font-family: Monocraft;
-  src: url("assets/Monocraft-Regular.otf") format("opentype");
+  src: url("assets/fonts/Monocraft-Regular.otf") format("opentype");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
@@ -289,7 +289,7 @@ img {
   width: 60%;
   height: 34%;
   z-index: 1;
-  background: url("assets/snow-cap.svg") center / 100% auto no-repeat;
+  background: url("assets/snow_snowball/snow-cap.svg") center / 100% auto no-repeat;
   image-rendering: pixelated;
   pointer-events: none;
 }

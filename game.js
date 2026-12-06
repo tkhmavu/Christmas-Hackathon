@@ -507,14 +507,10 @@ function renderBoard(matched) {
     button.classList.toggle('matched', Boolean(matched[i]));
 
     const img = button.firstElementChild;
-    const assetPath = 'assets/nut-' + (kind + 1);
+    const assetPath = 'assets/nuts/' + (kind === 2 ? 'nut3' : 'nut-' + (kind + 1)) + '.svg';
     if (img.dataset.asset !== assetPath) {
       img.dataset.asset = assetPath;
-      img.onerror = function () {
-        img.onerror = null;
-        img.src = assetPath + '.svg';
-      };
-      img.src = assetPath + '.png';
+      img.src = assetPath;
     }
 
     const snowText = snowDepth ? ', слоёв снега: ' + snowDepth : '';

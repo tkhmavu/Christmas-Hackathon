@@ -27,7 +27,7 @@
     <!-- Мышиный король и шкала здоровья -->
     <div id="mouse-king" hidden>
       <div class="king-entrance">
-        <img id="king-sprite" src="assets/mouse-king.png" alt="" onerror="this.onerror=null;this.src='assets/mouse-king.svg'">
+        <img id="king-sprite" src="assets/npcs/mouse-king.svg" alt="">
       </div>
       <div class="king-hud">
         <span id="king-name">Мышиный король</span>
@@ -42,7 +42,7 @@
 
       <!-- Анимация укуса Щелкунчика -->
       <div id="chomp" aria-hidden="true">
-        <img alt="" src="assets/nutcracker.png" onerror="this.onerror=null;this.src='assets/nutcracker.svg'">
+        <img alt="" src="assets/npcs/nutcracker.svg">
       </div>
 
       <!-- Контейнер для снежинок, взрывов и снегопада -->
@@ -50,7 +50,7 @@
 
       <!-- Экран меню / победы / поражения -->
       <section id="overlay">
-        <img class="menu-character" alt="" src="assets/nutcracker.png" onerror="this.onerror=null;this.src='assets/nutcracker.svg'">
+        <img class="menu-character" alt="" src="assets/npcs/nutcracker.svg">
         <h2 id="title">Щелкунчик ждёт!</h2>
         <p id="message">Перетащи орех на соседнюю клетку или нажми два соседних ореха. Собери три одинаковых ореха в ряд, чтобы снять снег. Ряд из четырёх или больше даёт суперорех.</p>
         <button id="action">Играть</button>
@@ -64,12 +64,12 @@
     <div class="game-actions">
       <button id="restart" class="icon-button" aria-label="Начать заново" title="Начать заново">
         <span aria-hidden="true">↻</span>
-        <img src="assets/restart-icon.svg" alt="" hidden onerror="this.onerror=null;this.src='assets/restart-icon.png'" onload="this.hidden=false;this.previousElementSibling.hidden=true">
+        <img src="assets/extras/restart-icon.svg" alt="" hidden onload="this.hidden=false;this.previousElementSibling.hidden=true">
       </button>
 
       <button id="settings" class="icon-button" aria-label="Настройки" aria-haspopup="dialog" title="Настройки">
         <span aria-hidden="true">⚙︎</span>
-        <img src="assets/settings-icon.svg" alt="" hidden onerror="this.onerror=null;this.src='assets/settings-icon.png'" onload="this.hidden=false;this.previousElementSibling.hidden=true">
+        <img src="assets/extras/settings-icon.svg" alt="" hidden onload="this.hidden=false;this.previousElementSibling.hidden=true">
       </button>
     </div>
   </main>
@@ -103,8 +103,8 @@
   </dialog>
 
   <!-- ==================== СНЕЖОК, МУЗЫКА И СКРИПТ ==================== -->
-  <img id="snowball" src="assets/snowball.png" alt="" aria-hidden="true" hidden>
-  <audio id="music" src="assets/music.mp3" preload="none" loop></audio>
+  <img id="snowball" src="assets/snow_snowball/snowball.png" alt="" aria-hidden="true" hidden>
+  <audio id="music" src="assets/music/music.mp3" preload="none" loop></audio>
   <script src="game.js"></script>
 </body>
 
