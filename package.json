@@ -1,0 +1,58 @@
+{
+  "name": "christmas-hackathon",
+  "version": "1.0.0",
+  "description": "Игра три в ряд на HTML, CSS и JavaScript.",
+  "author": "Christmas Hackathon team",
+  "license": "ISC",
+  "private": true,
+  "type": "commonjs",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tkhmavu/Christmas-Hackathon.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tkhmavu/Christmas-Hackathon/issues"
+  },
+  "homepage": "https://github.com/tkhmavu/Christmas-Hackathon#readme",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.christmashackathon.snownuts",
+    "productName": "Nutcracker and the mouse king",
+    "files": [
+      "main.cjs",
+      "index.html",
+      "game.js",
+      "style.css",
+      "assets/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": ["nsis"]
+    },
+    "mac": {
+      "target": ["dmg"],
+      "category": "public.app-category.games",
+      "identity": null
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Game"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "tkhmavu",
+      "repo": "Christmas-Hackathon",
+      "releaseType": "draft"
+    }
+  }
+}
