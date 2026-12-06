@@ -1,20 +1,24 @@
 'use strict';
 
-// Настройки поля и уровней
+// ==================== КОНСТАНТЫ И НАСТРОЙКИ ИГРЫ ====================
 const BOARD_SIZE = 7;
 const TOTAL_CELLS = BOARD_SIZE * BOARD_SIZE;
 const NUT_NAMES = ['Грецкий орех', 'Фундук', 'Миндаль', 'Фисташка', 'Каштан'];
 const LEVELS = [
-  { moves: 20, snow: 9, drifts: 0 },
-  { moves: 24, snow: 14, drifts: 3 },
-  { moves: 28, snow: 16, drifts: 5 },
+  { moves: 24, snow: 8, drifts: 0 },
+  { moves: 28, snow: 12, drifts: 3 },
+  { moves: 32, snow: 14, drifts: 5 },
 ];
 const SNOWFLAKE_RAYS = [[0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
 const KING_THROW_TURNS = [3, 6, 9];
 const SNOWFALL_INTERVAL = 40000;
 const MAX_WEATHER_SNOW = 20;
+const MATCH_DURATION = 250;
+const REDUCED_MATCH_DURATION = 165;
+const SNOWFALL_DURATION = 620;
+const SETTINGS_KEY = 'snowy-nuts-settings';
 
-// Состояние игры
+// ==================== СОСТОЯНИЕ И ПЕРЕМЕННЫЕ ====================
 const game = {
   cells: [],
   snow: [],
@@ -27,12 +31,13 @@ const game = {
 };
 
 let audioCtx = null;
-let isMuted = false;
-let musicTimer = null;
+let effectsGain = null;
 let snowfallTimer = null;
 let dragState = null;
 let ignoreNextClick = false;
+let cheatKeys = '';
 
+// ==================== ЭЛЕМЕНТЫ DOM И ПАУЗЫ ====================
 function getEl(id) {
   return document.getElementById(id);
 }
@@ -40,9 +45,21 @@ function getEl(id) {
 const boardEl = getEl('board');
 const effectsEl = getEl('effects');
 const snowballEl = getEl('snowball');
+const mouseKingEl = getEl('mouse-king');
+const kingSprite = getEl('king-sprite');
+const kingHealth = getEl('king-health');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const settingsDialog = getEl('settings-dialog');
+const soundBtn = getEl('sound');
+const musicVolume = getEl('music-volume');
+const effectsVolume = getEl('effects-volume');
+const motionToggle = getEl('reduce-motion');
 const overlayEl = getEl('overlay');
 const chompEl = getEl('chomp');
+const musicEl = getEl('music');
+
+chompEl.parentElement.style.setProperty('--match-duration', MATCH_DURATION + 'ms');
+chompEl.parentElement.style.setProperty('--reduced-match-duration', REDUCED_MATCH_DURATION + 'ms');
 
 function wait(ms) {
   return new Promise(function (resolve) {
@@ -50,8 +67,66 @@ function wait(ms) {
   });
 }
 
-// --- Логика поля ---
+// ==================== НАСТРОЙКИ И LOCALSTORAGE ====================
+function loadSettings() {
+  const defaults = { music: 30, effects: 100, muted: false, reduceMotion: null };
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return defaults;
+    const saved = JSON.parse(raw);
+    if (!saved) return defaults;
 
+    const validMusic = Number.isInteger(saved.music) && saved.music >= 0 && saved.music <= 100;
+    const validEffects = Number.isInteger(saved.effects) && saved.effects >= 0 && saved.effects <= 100;
+
+    return {
+      music: validMusic ? saved.music : defaults.music,
+      effects: validEffects ? saved.effects : defaults.effects,
+      muted: saved.muted === true,
+      reduceMotion: typeof saved.reduceMotion === 'boolean' ? saved.reduceMotion : null,
+    };
+  } catch (err) {
+    return defaults;
+  }
+}
+
+const settings = loadSettings();
+
+function reduceAnimations() {
+  return settings.reduceMotion === true;
+}
+
+function applySettings() {
+  const noAnim = reduceAnimations();
+  musicEl.volume = settings.music / 100;
+
+  if (effectsGain) {
+    effectsGain.gain.value = settings.muted ? 0 : settings.effects / 100;
+  }
+  if (settings.muted) {
+    musicEl.pause();
+  }
+
+  soundBtn.textContent = settings.muted ? 'Звук выключен' : 'Звук включён';
+  soundBtn.setAttribute('aria-pressed', String(!settings.muted));
+  musicVolume.value = settings.music;
+  effectsVolume.value = settings.effects;
+  getEl('music-volume-value').value = settings.music + '%';
+  getEl('effects-volume-value').value = settings.effects + '%';
+  motionToggle.checked = noAnim;
+  document.documentElement.classList.toggle('reduce-motion', noAnim);
+}
+
+function saveSettings() {
+  applySettings();
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (err) {
+    // Если localStorage заблокирован, настройки всё равно работают в рамках сессии
+  }
+}
+
+// ==================== ЛОГИКА ПОЛЯ, РЯДОВ И СНЕГА ====================
 function getRandomNut() {
   return Math.floor(Math.random() * NUT_NAMES.length);
 }
@@ -70,7 +145,7 @@ function areAdjacent(a, b) {
   return Math.abs(rowA - rowB) + Math.abs(colA - colB) === 1;
 }
 
-// Обычные орехи 0..4, суперорехи 5..9
+// Обычные орехи идут 0..4, суперорехи — 5..9
 function nutKind(nut) {
   return nut % NUT_NAMES.length;
 }
@@ -85,7 +160,7 @@ function findMatches(cells, longMatches) {
   }
   const matched = {};
 
-  // Ищем ряды по горизонтали и по вертикали
+  // Проверяем строки и столбцы
   for (let line = 0; line < BOARD_SIZE; line++) {
     for (let dir = 0; dir < 2; dir++) {
       const isVertical = dir === 1;
@@ -158,7 +233,7 @@ function findLegalMove(cells, snow) {
 }
 
 function createFreshBoard(snow) {
-  // Пересобираем поле, пока не будет стартовых троек и останется хотя бы 1 ход
+  // Пересобираем поле, пока не будет готовых рядов и останется хотя бы один ход
   while (true) {
     const cells = [];
     for (let i = 0; i < TOTAL_CELLS; i++) {
@@ -201,7 +276,7 @@ function refillBoard(cells, snow, matched, upgrades) {
     }
   }
 
-  // Орехи под снегом остаются на месте, падают только те, что выше/ниже
+  // Заснеженные орехи остаются на месте и делят столбец на куски
   for (let col = 0; col < BOARD_SIZE; col++) {
     let targetRow = BOARD_SIZE - 1;
     for (let row = BOARD_SIZE - 1; row >= 0; row--) {
@@ -229,7 +304,7 @@ function expandSnowflakeHits(matched, cells) {
   const checked = {};
   let foundNew = true;
 
-  // Если луч задел другой суперорех — взрываем и его тоже
+  // Если луч задел другой суперорех — взрываем и его
   while (foundNew) {
     foundNew = false;
     const keys = Object.keys(matched);
@@ -282,12 +357,11 @@ function createSnowCover(level) {
   return snow;
 }
 
-// --- Звук ---
-
+// ==================== ЗВУКОВЫЕ ЭФФЕКТЫ И МУЗЫКА ====================
 function playTone(frequency, duration, volume, offset, type) {
   if (!offset) offset = 0;
   if (!type) type = 'sine';
-  if (!audioCtx || isMuted) return;
+  if (!effectsGain || settings.muted || settings.effects === 0) return;
 
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -299,34 +373,30 @@ function playTone(frequency, duration, volume, offset, type) {
   gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
   osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  gain.connect(effectsGain);
   osc.start(startTime);
   osc.stop(startTime + duration);
 }
 
 function startAudio() {
   const Context = window.AudioContext || window.webkitAudioContext;
-  if (!Context || isMuted) return;
+  if (settings.muted) return;
 
-  if (!audioCtx) {
+  if (!audioCtx && Context) {
     audioCtx = new Context();
+    effectsGain = audioCtx.createGain();
+    effectsGain.gain.value = settings.effects / 100;
+    effectsGain.connect(audioCtx.destination);
   }
-  audioCtx.resume().catch(function () {});
+  if (audioCtx) {
+    audioCtx.resume().catch(function () {});
+  }
 
-  if (musicTimer) return;
-  const notes = [261.63, 293.66, 329.63, 392, 329.63, 293.66];
-  let step = 0;
-
-  musicTimer = setInterval(function () {
-    if (game.active) {
-      playTone(notes[step % notes.length], 0.55, 0.026);
-      step++;
-    }
-  }, 410);
+  // Если mp3-файла пока нет, просто не мешаем игре идти дальше
+  musicEl.play().catch(function () {});
 }
 
-// --- Отрисовка и управление ---
-
+// ==================== ПОЛЕ, СВАЙПЫ И ОТРИСОВКА ИНТЕРФЕЙСА ====================
 const cellButtons = [];
 
 for (let i = 0; i < TOTAL_CELLS; i++) {
@@ -369,7 +439,7 @@ for (let i = 0; i < TOTAL_CELLS; i++) {
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
 
-    // Если палец почти не сдвинулся — это обычный клик
+    // Небольшой сдвиг считаем обычным кликом
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return;
 
     ignoreNextClick = true;
@@ -402,6 +472,23 @@ function countSnowCells(snowArr) {
     if (snowArr[i]) total++;
   }
   return total;
+}
+
+function countSnowLayers(snowArr) {
+  let total = 0;
+  for (let i = 0; i < snowArr.length; i++) {
+    total += snowArr[i];
+  }
+  return total;
+}
+
+function updateKingHealth(snow) {
+  const layers = countSnowLayers(snow);
+  if (layers > kingHealth.max) {
+    kingHealth.max = layers;
+  }
+  kingHealth.value = layers;
+  getEl('king-health-count').textContent = layers + '/' + kingHealth.max;
 }
 
 function renderBoard(matched) {
@@ -440,12 +527,17 @@ function renderBoard(matched) {
   getEl('level').textContent = game.stage + 1;
   getEl('moves').textContent = game.moves;
   getEl('snow').textContent = countSnowCells(game.snow);
+
+  if (!mouseKingEl.hidden && game.snow.length > 0) {
+    updateKingHealth(game.snow);
+  }
 }
 
 function showModal(title, message, buttonLabel, nextStage) {
   game.active = false;
+  musicEl.pause();
   clearTimeout(snowfallTimer);
-  getEl('mouse-king').classList.remove('entering');
+  mouseKingEl.classList.remove('entering');
   overlayEl.hidden = false;
   getEl('title').textContent = title;
   getEl('message').textContent = message;
@@ -461,8 +553,7 @@ function showModal(title, message, buttonLabel, nextStage) {
   actionBtn.focus();
 }
 
-// --- Анимации, уровни и ходы ---
-
+// ==================== ЭФФЕКТЫ, СНЕГОПАД И БРОСОК СНЕЖКА ====================
 function boardPosition(index) {
   return {
     x: ((index % BOARD_SIZE) + 0.5) * 100 / BOARD_SIZE,
@@ -471,6 +562,7 @@ function boardPosition(index) {
 }
 
 function showSnowflake(index) {
+  if (reduceAnimations()) return;
   const pos = boardPosition(index);
   const flake = document.createElement('span');
   flake.className = 'snowflake-burst';
@@ -481,15 +573,20 @@ function showSnowflake(index) {
 }
 
 function showSnowfall() {
-  if (reducedMotion.matches) return;
-  for (let i = 0; i < 54; i++) {
+  if (reduceAnimations()) return;
+  effectsEl.style.setProperty('--snow-travel', (effectsEl.clientHeight + 10) + 'px');
+  const flakes = document.createDocumentFragment();
+
+  for (let i = 0; i < 28; i++) {
     const flake = document.createElement('span');
     flake.className = 'falling-snow';
     flake.style.left = (Math.random() * 100) + '%';
-    flake.style.animationDelay = (Math.random() * 380) + 'ms';
+    flake.style.animationDelay = (Math.random() * 140) + 'ms';
     flake.style.setProperty('--size', (3 + Math.random() * 5) + 'px');
-    effectsEl.appendChild(flake);
+    flakes.appendChild(flake);
   }
+
+  effectsEl.appendChild(flakes);
 }
 
 function clearEffects() {
@@ -501,7 +598,7 @@ function scheduleSnowfall(currentRun, delay) {
 
   snowfallTimer = setTimeout(async function () {
     if (!game.active || game.runId !== currentRun) return;
-    if (game.busy || dragState) {
+    if (game.busy || dragState || settingsDialog.open) {
       scheduleSnowfall(currentRun, 250);
       return;
     }
@@ -522,10 +619,10 @@ function scheduleSnowfall(currentRun, delay) {
     }
 
     game.busy = true;
-    if (!reducedMotion.matches) {
+    if (!reduceAnimations()) {
       getEl('status').textContent = 'Снова пошёл снег…';
       showSnowfall();
-      await wait(1000);
+      await wait(SNOWFALL_DURATION);
       if (game.runId !== currentRun || !game.active) return;
       clearEffects();
     }
@@ -558,24 +655,39 @@ async function throwSnowball(currentRun) {
   const target = chooseRandomCell(candidates);
   getEl('status').textContent = 'Мышиный король бросает снежок!';
 
-  if (!reducedMotion.matches) {
-    const kingRect = getEl('mouse-king').querySelector('img').getBoundingClientRect();
+  if (!reduceAnimations()) {
+    const kingRect = kingSprite.getBoundingClientRect();
     const cellRect = cellButtons[target].getBoundingClientRect();
-    const x = kingRect.left + kingRect.width / 2;
-    const y = kingRect.top + kingRect.height * 0.65;
-    const dx = (cellRect.left + cellRect.width / 2) - x;
-    const dy = (cellRect.top + cellRect.height / 2) - y;
+    const targetX = cellRect.left + cellRect.width / 2;
+    const targetY = cellRect.top + cellRect.height / 2;
+    const direction = targetX < kingRect.left + kingRect.width / 2 ? -1 : 1;
+    const x = kingRect.left + kingRect.width * (0.5 + direction * 0.25);
+    const y = kingRect.top + kingRect.height * 0.53;
+    const dx = targetX - x;
+    const dy = targetY - y;
+
+    kingSprite.animate([
+      { transform: 'none' },
+      { transform: 'translateY(-7px) rotate(' + (-direction * 17) + 'deg)' },
+    ], { duration: 130, easing: 'ease-out' });
+    await wait(130);
+    if (game.runId !== currentRun) return;
+
+    kingSprite.animate([
+      { transform: 'translate(' + (direction * 5) + 'px, 5px) rotate(' + (direction * 17) + 'deg)' },
+      { transform: 'none' },
+    ], { duration: 210, easing: 'ease-out' });
 
     snowballEl.style.left = x + 'px';
     snowballEl.style.top = y + 'px';
     snowballEl.hidden = false;
-    snowballEl.animate([
+    const flight = snowballEl.animate([
       { transform: 'translate(-50%, -50%) scale(.65)' },
-      { transform: 'translate(calc(-50% + ' + (dx / 2) + 'px), calc(-50% + ' + (dy / 2 - 38) + 'px))' },
+      { transform: 'translate(calc(-50% + ' + (dx / 2) + 'px), calc(-50% + ' + (dy / 2 - 38) + 'px)) rotate(90deg)' },
       { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.75)' },
-    ], { duration: 460, easing: 'ease-in' });
+    ], { duration: 320, easing: 'ease-in' });
 
-    await wait(460);
+    await flight.finished.catch(function () {});
     if (game.runId !== currentRun) return;
     snowballEl.hidden = true;
   }
@@ -584,12 +696,15 @@ async function throwSnowball(currentRun) {
   getEl('status').textContent = 'Снежок Мышиного короля укрыл ещё один орех.';
   showSnowflake(target);
   renderBoard();
-  await wait(reducedMotion.matches ? 0 : 280);
+  if (!reduceAnimations()) {
+    await wait(180);
+  }
   if (game.runId === currentRun) {
     clearEffects();
   }
 }
 
+// ==================== УРОВНИ И ИГРОВОЙ ЦИКЛ ====================
 async function setupLevel(stageIndex, showIntro) {
   if (showIntro === undefined) showIntro = true;
 
@@ -603,18 +718,28 @@ async function setupLevel(stageIndex, showIntro) {
   clearEffects();
   snowballEl.hidden = true;
 
-  const mouseKing = getEl('mouse-king');
+  const snowballAnims = snowballEl.getAnimations();
+  for (let i = 0; i < snowballAnims.length; i++) {
+    snowballAnims[i].cancel();
+  }
+  const kingAnims = kingSprite.getAnimations();
+  for (let i = 0; i < kingAnims.length; i++) {
+    kingAnims[i].cancel();
+  }
+
   const isFinalStage = stageIndex === LEVELS.length - 1;
-  mouseKing.hidden = !isFinalStage;
-  mouseKing.classList.toggle('entering', isFinalStage);
+  mouseKingEl.hidden = !isFinalStage;
+  mouseKingEl.classList.toggle('entering', isFinalStage);
 
   const level = LEVELS[stageIndex];
   const snow = createSnowCover(level);
+  if (isFinalStage) {
+    kingHealth.max = 1;
+    updateKingHealth(snow);
+  }
+
   game.moves = level.moves;
   game.snow = [];
-  for (let i = 0; i < TOTAL_CELLS; i++) {
-    game.snow.push(0);
-  }
   game.cells = createFreshBoard(snow);
   game.active = true;
   game.busy = true;
@@ -622,18 +747,20 @@ async function setupLevel(stageIndex, showIntro) {
   overlayEl.hidden = true;
   chompEl.classList.remove('show');
 
-  if (showIntro && !reducedMotion.matches) {
+  if (showIntro && !reduceAnimations()) {
     getEl('status').textContent = 'Начинается снегопад…';
     renderBoard();
     showSnowfall();
-    await wait(1000);
+    await wait(SNOWFALL_DURATION);
     if (game.runId !== currentRun) return;
     clearEffects();
   }
 
   game.snow = snow;
   game.busy = false;
-  getEl('status').textContent = 'Собирай ряды через заснеженные орехи, чтобы убрать снег.';
+  getEl('status').textContent = isFinalStage
+    ? 'Снимай слои снега, чтобы уменьшить здоровье Короля.'
+    : 'Собирай ряды через заснеженные орехи, чтобы убрать снег.';
   renderBoard();
 
   if (showIntro) {
@@ -663,6 +790,7 @@ async function handleCellClick(index) {
   swapCells(game.cells, firstIndex, index);
   let longMatches = [];
   let matched = findMatches(game.cells, longMatches);
+  let hasNutMatch = hasAnyMatch(matched);
 
   if (isSuperNut(game.cells[firstIndex])) matched[firstIndex] = true;
   if (isSuperNut(game.cells[index])) matched[index] = true;
@@ -670,7 +798,7 @@ async function handleCellClick(index) {
   if (!hasAnyMatch(matched)) {
     renderBoard();
     getEl('status').textContent = 'Нужны хотя бы три одинаковых ореха в ряду.';
-    await wait(210);
+    await wait(reduceAnimations() ? 80 : 135);
     if (game.runId !== currentRun) return;
     swapCells(game.cells, firstIndex, index);
   } else {
@@ -678,6 +806,7 @@ async function handleCellClick(index) {
     let streak = 0;
 
     while (hasAnyMatch(matched)) {
+      const matchCells = hasNutMatch ? Object.keys(matched) : [];
       const bursts = expandSnowflakeHits(matched, game.cells);
       const upgrades = {};
 
@@ -705,11 +834,13 @@ async function handleCellClick(index) {
         upgrades[target !== null ? target : line[0]] = true;
       }
 
-      const firstHit = Number(Object.keys(matched)[0]);
-      const posX = ((firstHit % BOARD_SIZE) + 0.5) * 100 / BOARD_SIZE;
-      const posY = (Math.floor(firstHit / BOARD_SIZE) + 0.5) * 100 / BOARD_SIZE;
-      chompEl.style.setProperty('--x', posX + '%');
-      chompEl.style.setProperty('--y', posY + '%');
+      if (hasNutMatch) {
+        const center = Number(matchCells[Math.floor(matchCells.length / 2)]);
+        const position = boardPosition(center);
+        chompEl.style.setProperty('--x', position.x + '%');
+        chompEl.style.setProperty('--y', position.y + '%');
+        chompEl.classList.add('show');
+      }
 
       if (bursts.length > 0) {
         for (let b = 0; b < bursts.length; b++) {
@@ -717,8 +848,6 @@ async function handleCellClick(index) {
         }
         playTone(620, 0.24, 0.075, 0, 'triangle');
         playTone(925, 0.24, 0.055, 0.065);
-      } else {
-        chompEl.classList.add('show');
       }
 
       streak++;
@@ -735,7 +864,7 @@ async function handleCellClick(index) {
       playTone(112, 0.13, 0.06, 0.07, 'triangle');
 
       renderBoard(matched);
-      await wait(280);
+      await wait(reduceAnimations() ? REDUCED_MATCH_DURATION : MATCH_DURATION);
       if (game.runId !== currentRun) return;
 
       chompEl.classList.remove('show');
@@ -744,10 +873,11 @@ async function handleCellClick(index) {
 
       longMatches = [];
       matched = findMatches(game.cells, longMatches);
+      hasNutMatch = hasAnyMatch(matched);
       renderBoard();
 
-      if (hasAnyMatch(matched)) {
-        await wait(130);
+      if (hasNutMatch) {
+        await wait(55);
       }
       if (game.runId !== currentRun) return;
     }
@@ -758,7 +888,7 @@ async function handleCellClick(index) {
     if (!hasSnowLeft) {
       showModal(
         isLastStage ? 'Дворец очищен от снега!' : 'Весь снег убран!',
-        isLastStage ? 'Ты прошёл все три уровня.' : 'В следующем зале встречаются орехи под двумя слоями снега.',
+        isLastStage ? 'Ты победил Мышиного короля и прошёл все три уровня.' : 'В следующем зале встречаются орехи под двумя слоями снега.',
         isLastStage ? 'Играть снова' : 'Следующий уровень',
         isLastStage ? 0 : game.stage + 1
       );
@@ -787,23 +917,58 @@ async function handleCellClick(index) {
   renderBoard();
 }
 
-// --- Старт и кнопки ---
-
+// ==================== КНОПКИ, СОБЫТИЯ И СТАРТ ====================
 getEl('restart').onclick = function () {
   startAudio();
   setupLevel(0);
 };
 
-getEl('sound').onclick = function () {
-  isMuted = !isMuted;
-  const soundBtn = getEl('sound');
-  soundBtn.textContent = isMuted ? 'Звук выключен' : 'Звук включён';
-  soundBtn.setAttribute('aria-pressed', String(!isMuted));
-  if (!isMuted) {
+soundBtn.onclick = function () {
+  settings.muted = !settings.muted;
+  saveSettings();
+  if (!settings.muted && game.active) {
     startAudio();
   }
 };
 
+getEl('settings').onclick = function () {
+  cheatKeys = '';
+  settingsDialog.showModal();
+};
+
+musicVolume.oninput = function () {
+  settings.music = musicVolume.valueAsNumber;
+  saveSettings();
+};
+
+effectsVolume.oninput = function () {
+  settings.effects = effectsVolume.valueAsNumber;
+  saveSettings();
+};
+
+motionToggle.onchange = function () {
+  settings.reduceMotion = motionToggle.checked;
+  saveSettings();
+};
+
+reducedMotion.addEventListener('change', applySettings);
+
+document.addEventListener('keydown', function (event) {
+  if (settingsDialog.open || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (!event.code.startsWith('Key')) {
+    if (event.key !== 'Shift') cheatKeys = '';
+    return;
+  }
+
+  cheatKeys = (cheatKeys + event.code.slice(3)).slice(-4);
+  if (cheatKeys === 'BOSS') {
+    cheatKeys = '';
+    startAudio();
+    setupLevel(LEVELS.length - 1);
+  }
+});
+
+applySettings();
 setupLevel(0, false);
 showModal(
   'Щелкунчик ждёт!',

@@ -1,54 +1,111 @@
 <!doctype html>
 <html lang="ru">
+
+<!-- ==================== ГОЛОВА СТРАНИЦЫ ==================== -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Щелкунчик и снежные орехи</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+  <!-- ==================== ОСНОВНОЙ ЭКРАН ИГРЫ ==================== -->
   <main>
+    <!-- Заголовок -->
     <header>
-      <p>РОЖДЕСТВЕНСКАЯ ГОЛОВОЛОМКА</p>
-      <h1>Снежные орехи</h1>
+      <h1>Путь Щелкунчика</h1>
     </header>
 
+    <!-- Показатели уровня, ходов и снега -->
+    <div class="stats">
+      <span class="stat"><span>Уровень</span><b id="level">1</b></span>
+      <span class="stat"><span>Ходы</span><b id="moves">24</b></span>
+      <span class="stat"><span>Под снегом</span><b id="snow">0</b></span>
+    </div>
+
+    <!-- Мышиный король и шкала здоровья -->
     <div id="mouse-king" hidden>
       <div class="king-entrance">
-        <img src="assets/mouse-king.png" alt="" onerror="this.onerror=null;this.src='assets/mouse-king.svg'">
-        <span>Мышиный король</span>
+        <img id="king-sprite" src="assets/mouse-king.png" alt="" onerror="this.onerror=null;this.src='assets/mouse-king.svg'">
+      </div>
+      <div class="king-hud">
+        <span id="king-name">Мышиный король</span>
+        <progress id="king-health" aria-labelledby="king-name" max="1" value="1"></progress>
+        <span id="king-health-count"></span>
       </div>
     </div>
 
-    <div class="stats">
-      <span>Уровень <b id="level">1</b></span>
-      <span>Ходы <b id="moves">20</b></span>
-      <span>Под снегом <b id="snow">0</b></span>
-    </div>
-
+    <!-- Игровое поле, визуальные эффекты и оверлей -->
     <div class="frame">
       <div id="board" aria-label="Игровое поле"></div>
+
+      <!-- Анимация укуса Щелкунчика -->
       <div id="chomp" aria-hidden="true">
         <img alt="" src="assets/nutcracker.png" onerror="this.onerror=null;this.src='assets/nutcracker.svg'">
       </div>
+
+      <!-- Контейнер для снежинок, взрывов и снегопада -->
       <div id="effects" aria-hidden="true"></div>
 
+      <!-- Экран меню / победы / поражения -->
       <section id="overlay">
+        <img class="menu-character" alt="" src="assets/nutcracker.png" onerror="this.onerror=null;this.src='assets/nutcracker.svg'">
         <h2 id="title">Щелкунчик ждёт!</h2>
         <p id="message">Перетащи орех на соседнюю клетку или нажми два соседних ореха. Собери три одинаковых ореха в ряд, чтобы снять снег. Ряд из четырёх или больше даёт суперорех.</p>
         <button id="action">Играть</button>
       </section>
     </div>
 
+    <!-- Строка статуса / подсказок -->
     <p id="status" aria-live="polite">Убери весь снег за отведённые ходы.</p>
 
-    <footer>
-      <button id="restart">Начать заново</button>
-      <button id="sound" aria-pressed="true">Звук включён</button>
-    </footer>
+    <!-- Кнопки перезапуска и настроек -->
+    <div class="game-actions">
+      <button id="restart" class="icon-button" aria-label="Начать заново" title="Начать заново">
+        <span aria-hidden="true">↻</span>
+        <img src="assets/restart-icon.svg" alt="" hidden onerror="this.onerror=null;this.src='assets/restart-icon.png'" onload="this.hidden=false;this.previousElementSibling.hidden=true">
+      </button>
+
+      <button id="settings" class="icon-button" aria-label="Настройки" aria-haspopup="dialog" title="Настройки">
+        <span aria-hidden="true">⚙︎</span>
+        <img src="assets/settings-icon.svg" alt="" hidden onerror="this.onerror=null;this.src='assets/settings-icon.png'" onload="this.hidden=false;this.previousElementSibling.hidden=true">
+      </button>
+    </div>
   </main>
 
-  <div id="snowball" aria-hidden="true" hidden></div>
+  <!-- ==================== МОДАЛКА НАСТРОЕК ==================== -->
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form method="dialog" class="settings-panel">
+      <h2 id="settings-title">Настройки</h2>
+
+      <button id="sound" type="button" aria-pressed="true">Звук включён</button>
+
+      <label class="settings-volume" for="music-volume">
+        <span>Музыка</span>
+        <output id="music-volume-value" for="music-volume">30%</output>
+        <input type="range" id="music-volume" min="0" max="100" value="30">
+      </label>
+
+      <label class="settings-volume" for="effects-volume">
+        <span>Звуковые эффекты</span>
+        <output id="effects-volume-value" for="effects-volume">100%</output>
+        <input type="range" id="effects-volume" min="0" max="100" value="100">
+      </label>
+
+      <label class="settings-toggle">
+        <input type="checkbox" id="reduce-motion">
+        Уменьшить анимации
+      </label>
+
+      <button id="close-settings">Готово</button>
+    </form>
+  </dialog>
+
+  <!-- ==================== СНЕЖОК, МУЗЫКА И СКРИПТ ==================== -->
+  <img id="snowball" src="assets/snowball.png" alt="" aria-hidden="true" hidden>
+  <audio id="music" src="assets/music.mp3" preload="none" loop></audio>
   <script src="game.js"></script>
 </body>
+
 </html>

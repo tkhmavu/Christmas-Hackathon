@@ -1,3 +1,24 @@
+/* ==================== ШРИФТ И ЦВЕТОВЫЕ ПЕРЕМЕННЫЕ ==================== */
+@font-face {
+  font-family: Monocraft;
+  src: url("assets/Monocraft-Regular.otf") format("opentype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --ink: #090f1e;
+  --panel: #18283e;
+  --raised: #344c65;
+  --snow-light: #e9f5fa;
+  --snow-blue: #a9c9dc;
+  --gold: #ffd385;
+  --font: Monocraft, ui-monospace, monospace;
+}
+
+/* ==================== ФОН, СУГРОБЫ И БАЗОВАЯ СЕТКА ==================== */
 * {
   box-sizing: border-box;
 }
@@ -5,69 +26,190 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: radial-gradient(ellipse at top, #213e58, #0b1729 68%);
-  color: #f8eed9;
-  font-size: 17px;
-  font-family: system-ui, sans-serif;
+  /* Точечный снег на фоне и градиент зимнего неба */
+  background:
+    conic-gradient(at 2px 2px, transparent 75%, #b8e4ff5e 0) 32px 26px / 119px 97px,
+    conic-gradient(at 2px 2px, transparent 75%, #b1d8ff32 0) 8px 16px / 67px 73px,
+    linear-gradient(#0e1629 8%, #203650 72%, #354f66);
+  color: var(--snow-light);
+  font: 400 15px / 1.5 var(--font);
+}
+
+/* Декоративные сугробы внизу экрана */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+body::before {
+  height: min(24vh, 240px);
+  background: #405b73;
+  clip-path: polygon(0 29%, 5% 29%, 5% 17%, 10% 17%, 10% 8%, 15% 8%, 15% 20%, 20% 20%, 20% 37%, 26% 37%, 26% 54%, 34% 54%, 34% 72%, 63% 72%, 63% 49%, 69% 49%, 69% 32%, 74% 32%, 74% 16%, 79% 16%, 79% 4%, 84% 4%, 84% 22%, 89% 22%, 89% 45%, 94% 45%, 94% 64%, 100% 64%, 100% 100%, 0 100%);
+}
+
+body::after {
+  height: min(14vh, 150px);
+  background: #101e31;
+  clip-path: polygon(0 38%, 8% 38%, 8% 55%, 19% 55%, 19% 72%, 30% 72%, 30% 80%, 41% 80%, 41% 67%, 56% 67%, 56% 80%, 67% 80%, 67% 66%, 75% 66%, 75% 42%, 87% 42%, 87% 22%, 95% 22%, 95% 36%, 100% 36%, 100% 100%, 0 100%);
 }
 
 main {
-  width: min(94vw, 530px);
-  margin: 0 auto;
-  padding: 23px 0;
+  position: relative;
+  z-index: 1;
+  width: min(528px, calc(100% - 28px));
+  margin-inline: auto;
+  padding: 23px 0 16px;
   text-align: center;
 }
 
-header p {
-  font-size: 0.8rem;
-  letter-spacing: 0.19em;
-  color: #b8dced;
-  margin: 0;
+header {
+  margin-bottom: 19px;
 }
 
-h1, h2 {
-  font-family: Georgia, serif;
+h1,
+h2 {
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.13;
 }
 
 h1 {
-  font-size: clamp(2.15rem, 8vw, 3.6rem);
-  margin: 3px 0 12px;
-  color: #ffe2a1;
+  color: var(--snow-light);
+  font-size: clamp(1.65rem, 7vw, 2.95rem);
+  letter-spacing: -0.07em;
+  text-shadow: 0 4px #769db8, 3px 7px var(--ink);
 }
 
-.stats, footer {
-  display: flex;
-  justify-content: space-between;
+/* ==================== СЧЁТЧИКИ УРОВНЯ, ХОДОВ И СНЕГА ==================== */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-.stats span {
-  flex: 1;
-  background: #14263b;
-  border: 1px solid #53778d;
-  border-radius: 8px;
-  padding: 8px;
+.stat {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 55px;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  box-shadow: inset 0 2px var(--raised), 0 3px var(--ink);
+  color: var(--snow-blue);
+  font-size: clamp(0.68rem, 2.7vw, 0.85rem);
+  line-height: 1.25;
 }
 
-.stats b {
-  color: #ffde93;
-  margin-left: 5px;
+.stat b {
+  color: var(--gold);
+  font-size: 1.34rem;
+  font-weight: 400;
 }
 
+/* ==================== МЫШИНЫЙ КОРОЛЬ И ШКАЛА ЗДОРОВЬЯ ==================== */
+#mouse-king {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(94px, 32%) minmax(0, 1fr);
+  align-items: end;
+  min-height: 106px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+#mouse-king:not([hidden]) + .frame {
+  margin-top: 0;
+}
+
+.king-entrance {
+  display: grid;
+  justify-items: center;
+  transform: translateY(8px);
+}
+
+#king-sprite {
+  display: block;
+  width: clamp(76px, 23vw, 108px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(3px 3px var(--ink));
+}
+
+#mouse-king.entering .king-entrance {
+  animation: king-rise 0.46s ease-out both;
+}
+
+@keyframes king-rise {
+  from { transform: translateY(110%); }
+  to { transform: translateY(8px); }
+}
+
+.king-hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 3px 9px 3px;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  background: #30263e;
+  box-shadow: inset 0 2px #6d4b65, 0 3px var(--ink);
+  color: var(--gold);
+  font-size: clamp(0.68rem, 3vw, 1rem);
+  text-align: left;
+}
+
+#king-name {
+  grid-column: 1 / -1;
+}
+
+#king-health {
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border: 2px solid var(--ink);
+  background: #22182c;
+  color: #e76276;
+}
+
+#king-health::-webkit-progress-bar {
+  background: #22182c;
+}
+
+#king-health::-webkit-progress-value {
+  background: #e76276;
+  box-shadow: inset 0 2px #f8a6a5, inset 0 -2px #a03d62;
+  transition: width 180ms ease-out;
+}
+
+#king-health::-moz-progress-bar {
+  background: #e76276;
+  box-shadow: inset 0 2px #f8a6a5, inset 0 -2px #a03d62;
+}
+
+/* ==================== ИГРОВОЕ ПОЛЕ, КЛЕТКИ И СНЕГ ==================== */
 .frame {
+  --frame-padding: 8px;
   position: relative;
   margin-top: 10px;
-  border: 2px solid #a78651;
-  border-radius: 15px;
-  padding: 7px;
-  background: #101e30;
+  padding: var(--frame-padding);
   overflow: hidden;
+  border: 4px solid #927655;
+  border-top-color: #d4b788;
+  border-bottom-color: #584335;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink), 0 6px var(--ink);
 }
 
-.frame #board {
+#board {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  grid-template: repeat(7, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr));
+  gap: 3px;
   aspect-ratio: 1;
 }
 
@@ -78,53 +220,109 @@ h1 {
   min-width: 0;
   min-height: 0;
   padding: 0;
-  background: #28445b;
-  border: 1px solid #406078;
-  border-radius: 8px;
+  border: 2px solid;
+  border-color: #49637b #223348 #17283e #3c526b;
+  background: #2b425a;
   cursor: pointer;
   touch-action: none;
   user-select: none;
 }
 
 .cell:nth-child(even) {
-  background-color: #304b62;
+  background-color: #263a52;
+}
+
+@media (hover: hover) {
+  .cell:hover {
+    background-color: #3b556f;
+  }
 }
 
 .cell:active {
   cursor: grabbing;
 }
 
+img {
+  image-rendering: pixelated;
+}
+
 .cell img {
-  width: 74%;
-  height: 74%;
+  display: block;
+  width: 82%;
+  height: 82%;
   object-fit: contain;
   pointer-events: none;
   -webkit-user-drag: none;
 }
 
 .cell.selected {
-  outline: 3px solid #ffd273;
+  outline: 3px solid var(--gold);
+  outline-offset: -2px;
   z-index: 1;
 }
 
+/* Подсветка сработавших рядов */
 .cell.matched {
-  animation: crunch 0.28s both;
+  border-color: #f0c184;
+  background-color: #77513d;
+}
+
+.cell.matched img {
+  animation: crunch var(--match-duration, 250ms) ease-out both;
 }
 
 @keyframes crunch {
-  45% {
-    background: #eab76c;
-    transform: scale(0.91);
-  }
-  100% {
-    opacity: 0.2;
-  }
+  55% { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.55); opacity: 0; }
 }
 
+/* Снег, сугробы и суперорехи */
+.cell.snowy {
+  background-color: #426680;
+}
+
+.cell.snowy::before {
+  content: "";
+  position: absolute;
+  top: 17%;
+  left: 20%;
+  width: 60%;
+  height: 34%;
+  z-index: 1;
+  background: url("assets/snow-cap.svg") center / 100% auto no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.cell.drift::before {
+  top: 12%;
+  left: 13%;
+  width: 74%;
+  height: 52%;
+}
+
+.cell.super {
+  border-color: #bdf5fc;
+  box-shadow: inset 0 0 0 2px #5eacbf;
+}
+
+.cell.super::after {
+  content: "";
+  position: absolute;
+  right: 5%;
+  bottom: 5%;
+  width: 23%;
+  aspect-ratio: 1;
+  background: #e0fbff;
+  clip-path: polygon(38% 0, 62% 0, 62% 38%, 100% 38%, 100% 62%, 62% 62%, 62% 100%, 38% 100%, 38% 62%, 0 62%, 0 38%, 38% 38%);
+  pointer-events: none;
+}
+
+/* ==================== АНИМАЦИИ УКУСА, СНЕГОПАДА И ВЗРЫВОВ ==================== */
 #chomp {
   position: absolute;
-  top: var(--y, 50%);
-  left: var(--x, 50%);
+  top: max(16%, var(--y, 50%));
+  left: clamp(12%, var(--x, 50%), 88%);
   width: 23%;
   pointer-events: none;
   display: none;
@@ -133,166 +331,71 @@ h1 {
 
 #chomp.show {
   display: block;
-  animation: bite 0.27s both;
+  animation: bite var(--match-duration, 250ms) ease-out both;
 }
 
 #chomp img {
+  display: block;
   width: 100%;
-  filter: drop-shadow(0 3px 4px #111111);
+}
+
+#chomp::after {
+  content: "";
+  position: absolute;
+  top: 64%;
+  left: 33%;
+  width: 34%;
+  height: 10%;
+  background: linear-gradient(#fcf0dc 0 26%, #3b1a23 26% 76%, #c67b62 76%);
+  transform-origin: top;
+  opacity: 0;
+}
+
+#chomp::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 73%;
+  left: 49%;
+  width: 4%;
+  aspect-ratio: 1;
+  background: #ffd185;
+  box-shadow: -14px -4px #d49352, 14px 5px #ffecaa, -6px 10px #e4a665;
+  opacity: 0;
+}
+
+#chomp.show::after {
+  animation: chomp-mouth var(--match-duration, 250ms) steps(1, end) both;
+}
+
+#chomp.show::before {
+  animation: chomp-crumbs var(--match-duration, 250ms) ease-out both;
 }
 
 @keyframes bite {
-  0% {
-    transform: translate(-50%, -100%) scale(0.35);
-    opacity: 0;
-  }
-  42% {
-    transform: translate(-50%, -94%) rotate(-13deg) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -65%) rotate(10deg) scale(0.85);
-    opacity: 0.25;
-  }
+  from { transform: translate(-50%, -35%) scale(0.52); opacity: 0; }
+  35% { transform: translate(-50%, -92%) rotate(-8deg) scale(0.98); opacity: 1; }
+  60% { transform: translate(-50%, -67%) rotate(4deg) scale(1.1); }
+  78% { transform: translate(-50%, -71%) scale(0.98); opacity: 1; }
+  to { transform: translate(-50%, -82%) scale(0.74); opacity: 0; }
 }
 
-#overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  padding: 9%;
-  background: rgba(16, 30, 48, 0.94);
-  z-index: 3;
+@keyframes chomp-mouth {
+  from { opacity: 0; transform: scaleY(1); }
+  30% { opacity: 1; transform: scaleY(1.5); }
+  60% { opacity: 1; transform: scaleY(0.42); }
+  80%, to { opacity: 0; }
 }
 
-#overlay[hidden] {
-  display: none;
+@keyframes chomp-crumbs {
+  0%, 55% { opacity: 0; transform: scale(0.5); }
+  60% { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: translateY(25px) scale(1.7); }
 }
 
-h2 {
-  font-size: clamp(1.6rem, 6vw, 2.6rem);
-  color: #ffe2a1;
-  margin: 0;
-}
-
-#message {
-  max-width: 340px;
-  line-height: 1.45;
-}
-
-button:not(.cell) {
-  padding: 9px 15px;
-  border: 1px solid #a78651;
-  border-radius: 7px;
-  background: #233b52;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-#action {
-  background: #f0c77d;
-  color: #271f24;
-  font-weight: 700;
-}
-
-button:focus-visible {
-  outline: 3px solid #ffffff;
-}
-
-#status {
-  min-height: 2.5em;
-  margin: 10px 0 2px;
-  color: #d2e7ef;
-}
-
-/* Мышиный король */
-#mouse-king {
-  overflow: hidden;
-  margin: 0 0 8px;
-  background: linear-gradient(100deg, #14263b, #29334e);
-  border: 1px solid #6d6480;
-  border-radius: 10px;
-}
-
-#mouse-king[hidden] {
-  display: none;
-}
-
-.king-entrance {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  min-height: 74px;
-  padding: 2px 8px;
-  color: #ffe2a1;
-  font: bold clamp(1.1rem, 5vw, 1.65rem) Georgia, serif;
-}
-
-.king-entrance img {
-  width: 84px;
-  height: 70px;
-  object-fit: contain;
-}
-
-#mouse-king.entering .king-entrance {
-  animation: king-slide 0.9s cubic-bezier(0.19, 0.77, 0.34, 1) both;
-}
-
-@keyframes king-slide {
-  from {
-    transform: translateX(100%);
-    opacity: 0.5;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-/* Сугробы и суперорехи */
-.cell.snowy::before {
-  content: "";
-  position: absolute;
-  top: 20%;
-  left: 26%;
-  width: 48%;
-  height: 30%;
-  background: url("assets/snow-cap.svg") center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgba(23, 52, 73, 0.56));
-  pointer-events: none;
-}
-
-.cell.drift::before {
-  top: 17%;
-  left: 19%;
-  width: 62%;
-  height: 42%;
-}
-
-.cell.super {
-  border-color: #e2fcff;
-  box-shadow: inset 0 0 12px #82d9f7;
-}
-
-.cell.super::after {
-  content: "❄";
-  position: absolute;
-  right: 7%;
-  bottom: 1%;
-  color: #ffffff;
-  text-shadow: 0 0 5px #5acdf6;
-  font-size: clamp(0.65rem, 3vw, 1.15rem);
-  pointer-events: none;
-}
-
-/* Анимации снега и снежка */
 #effects {
   position: absolute;
-  inset: 7px;
+  inset: var(--frame-padding);
   z-index: 2;
   overflow: hidden;
   pointer-events: none;
@@ -303,67 +406,294 @@ button:focus-visible {
   top: -10px;
   width: var(--size);
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 7px #bcecff;
-  animation: snowfall 600ms linear both;
+  background: var(--snow-light);
+  animation: snowfall 460ms linear both;
 }
 
 @keyframes snowfall {
-  from {
-    transform: translateX(-18px);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.95;
-  }
-  to {
-    top: 100%;
-    transform: translateX(25px);
-    opacity: 0.45;
-  }
+  from { transform: translate(-18px, 0); opacity: 0; }
+  20% { opacity: 0.95; }
+  to { transform: translate(25px, var(--snow-travel)); opacity: 0.45; }
 }
 
 .snowflake-burst {
   position: absolute;
   transform: translate(-50%, -50%);
-  color: #ffffff;
-  font-size: clamp(3rem, 20vw, 7.5rem);
-  line-height: 1;
-  text-shadow: 0 0 16px #4bc9ff, 0 0 35px #81e2ff;
-  animation: snowflake-burst 280ms ease-out both;
+  color: #fff;
+  font: clamp(3rem, 20vw, 7.5rem) / 1 sans-serif;
+  text-shadow: 3px 3px #4bc9ff, -3px -3px #81e2ff;
+  animation: snowflake-burst 180ms ease-out both;
 }
 
 @keyframes snowflake-burst {
-  from {
-    transform: translate(-50%, -50%) scale(0.25) rotate(-20deg);
-    opacity: 0.7;
-  }
-  65% {
-    opacity: 1;
-  }
-  to {
-    transform: translate(-50%, -50%) scale(2);
-    opacity: 0.25;
-  }
+  from { transform: translate(-50%, -50%) scale(0.25); opacity: 0.7; }
+  65% { opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(2); opacity: 0.25; }
 }
 
 #snowball {
   position: fixed;
   z-index: 4;
-  width: 21px;
+  width: 32px;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #ffffff 24%, #d9f4ff 55%, #70a3c2);
-  box-shadow: 0 0 10px #c6f1ff;
+  object-fit: contain;
   pointer-events: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #chomp.show,
-  .cell.matched,
-  #mouse-king.entering .king-entrance,
-  .snowflake-burst {
-    animation: none;
+/* ==================== ОВЕРЛЕЙ, СТАТУС И КНОПКИ ==================== */
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 11px;
+  padding: 7%;
+  background: repeating-linear-gradient(0deg, #0b1625e6 0 3px, #101d2dec 3px 6px);
+  box-shadow: inset 0 0 0 4px #293950;
+  z-index: 3;
+}
+
+#overlay[hidden],
+#mouse-king[hidden] {
+  display: none;
+}
+
+.menu-character {
+  width: clamp(49px, 15vw, 96px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(3px 4px var(--ink));
+}
+
+h2 {
+  color: var(--gold);
+  font-size: clamp(1.06rem, 4.8vw, 1.9rem);
+  text-shadow: 0 3px #4d312d;
+}
+
+#message {
+  max-width: 370px;
+  margin: 0 0 5px;
+  font-size: clamp(0.75rem, 2.9vw, 0.94rem);
+  color: var(--snow-blue);
+}
+
+button:not(.cell) {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 2px solid var(--ink);
+  background: #263b53;
+  box-shadow: inset 0 2px #4c657a, 0 3px var(--ink);
+  color: var(--snow-light);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:not(.cell):hover {
+  background: #354e68;
+}
+
+button:not(.cell):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px #4c657a, 0 1px var(--ink);
+}
+
+#action {
+  min-width: min(100%, 162px);
+  padding-inline: 13px;
+  background: #d6a060;
+  box-shadow: inset 0 2px #ffde9e, inset 0 -3px #a97245, 0 3px var(--ink);
+  color: #20191d;
+}
+
+#action:hover {
+  background: #f1bb73;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--snow-light);
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+#status {
+  min-height: 2.35em;
+  margin: 11px 0 1px;
+  color: var(--snow-blue);
+  font-size: 0.86rem;
+  line-height: 1.3;
+}
+
+.game-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.game-actions .icon-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font: 28px / 1 system-ui, sans-serif;
+}
+
+.icon-button img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+/* ==================== МОДАЛЬНОЕ ОКНО НАСТРОЕК ==================== */
+#settings-dialog {
+  width: min(400px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 0;
+  border: 4px solid var(--raised);
+  background: var(--panel);
+  box-shadow: 0 0 0 2px var(--ink), 0 6px var(--ink);
+  color: var(--snow-light);
+}
+
+#settings-dialog::backdrop {
+  background: #090f1ec9;
+}
+
+.settings-panel {
+  display: grid;
+  gap: 16px;
+  padding: clamp(12px, 4vw, 24px);
+}
+
+.settings-panel h2 {
+  color: var(--gold);
+  font-size: clamp(1.25rem, 6vw, 1.6rem);
+}
+
+.settings-volume {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px 12px;
+}
+
+.settings-volume output {
+  color: var(--gold);
+}
+
+.settings-volume input {
+  appearance: none;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.settings-volume input::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 2px solid var(--ink);
+  background: var(--raised);
+}
+
+.settings-volume input::-moz-range-track {
+  height: 6px;
+  border: 2px solid var(--ink);
+  background: var(--raised);
+}
+
+.settings-volume input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 22px;
+  margin-top: -8px;
+  border: 2px solid var(--ink);
+  background: var(--gold);
+  box-shadow: inset 0 -3px #bd823e;
+}
+
+.settings-volume input::-moz-range-thumb {
+  width: 14px;
+  height: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--gold);
+  box-shadow: inset 0 -3px #bd823e;
+}
+
+.settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.settings-toggle input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+.settings-panel input:focus-visible {
+  outline: 2px solid var(--snow-light);
+  outline-offset: 3px;
+}
+
+#close-settings {
+  justify-self: end;
+  min-width: 110px;
+  background: #d6a060;
+  box-shadow: inset 0 2px #ffde9e, inset 0 -3px #a97245, 0 3px var(--ink);
+  color: #20191d;
+}
+
+#close-settings:hover {
+  background: #f1bb73;
+}
+
+/* ==================== АДАПТИВ И РЕЖИМ УМЕНЬШЕННЫХ АНИМАЦИЙ ==================== */
+@media (max-width: 350px) {
+  .frame { --frame-padding: 4px; }
+  #board { gap: 2px; }
+  #overlay { gap: 7px; padding: 6%; }
+}
+
+@media (min-width: 880px) and (pointer: fine) {
+  .game-actions {
+    position: fixed;
+    top: 16px;
+    right: 16px;
   }
+}
+
+.reduce-motion #chomp.show {
+  transform: translate(-50%, -82%) scale(0.86);
+  animation: match-fade var(--reduced-match-duration, 165ms) linear both;
+}
+
+.reduce-motion .cell.matched img {
+  animation: match-fade var(--reduced-match-duration, 165ms) linear both;
+}
+
+@keyframes match-fade {
+  from, 55% { opacity: 1; }
+  to { opacity: 0.35; }
+}
+
+.reduce-motion #chomp.show::before,
+.reduce-motion #chomp.show::after,
+.reduce-motion #mouse-king.entering .king-entrance,
+.reduce-motion .falling-snow,
+.reduce-motion .snowflake-burst {
+  animation: none;
+}
+
+.reduce-motion #king-health::-webkit-progress-value {
+  transition: none;
 }
